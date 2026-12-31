@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>A Letter for You</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f2e8d8;
+      --ink: #5c2a3a;
+      --paper: #fffaf0;
+      --rose: #b4475f;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font: 500 1.08rem/1.55 "Cormorant Garamond", Georgia, serif;
+    }
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity .8s ease, visibility .8s;
+    }
+    .hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .visible { opacity: 1; visibility: visible; }
+    #start { z-index: 6; background: var(--bg); }
+    #countdown { margin-bottom: 42px; text-align: center; }
+    #countdown small {
+      display: block;
+      margin-bottom: 8px;
+      font-family: "Great Vibes", cursive;
+      font-size: 1.65rem;
+    }
+    #clock {
+      min-height: 34px;
+      font-size: 1.15rem;
+      font-variant-numeric: tabular-nums;
+    }
+    #openEnvelope {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--rose);
+      font: italic 500 1.15rem "Cormorant Garamond", Georgia, serif;
+      cursor: pointer;
+    }
+    .envelope {
+      display: block;
+      width: min(150px, 42vw);
+      margin: 0 auto 28px;
+      filter: drop-shadow(0 10px 14px rgba(107,74,42,.2));
+      transition: transform .8s ease;
+    }
+    #openEnvelope:hover .envelope { transform: translateY(-4px); }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+    #letter {
+      z-index: 3;
+      background: rgba(242,232,216,.92);
+      overflow: hidden;
+    }
+    .sheet {
+      width: min(760px, 92vw);
+      max-height: calc(100dvh - 56px);
+      overflow-y: auto;
+      padding: 26px;
+      text-align: center;
+      background: rgba(255,250,240,.96);
+      box-shadow: 0 12px 40px rgba(107,74,42,.12);
+      border-radius: 2px;
+      scrollbar-width: thin;
+    }
+    .page { display: none; animation: appear 1.2s ease both; }
+    .page.active { display: block; }
+    h1 {
+      margin: 0 0 16px;
+      font-family: "Great Vibes", cursive;
+      font-weight: 400;
+      color: var(--ink);
+      font-size: clamp(2.4rem, 8vw, 4.2rem);
+      line-height: 1.15;
+    }
+    h2 {
+      margin: 8px 0 16px;
+      font-family: "Great Vibes", cursive;
+      font-weight: 400;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+    }
+    p { margin: 0 0 14px; }
+    .memories {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .memory {
+      min-height: 210px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #dcc49a, #fffaf0);
+      color: var(--ink);
+      padding: 18px;
+      font-size: .96rem;
+    }
+    .memory:nth-child(2) { background: linear-gradient(145deg, #edb7c6, #fffaf0); }
+    .memory:nth-child(3) { background: linear-gradient(145deg, #d0bddf, #fffaf0); }
+    .wishes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .wish {
+      min-height: 110px;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      border: 1px solid rgba(180,71,95,.16);
+      border-radius: 12px;
+      background: rgba(255,255,255,.58);
+    }
+    .song {
+      margin: 14px auto;
+      max-width: 560px;
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.7);
+    }
+    .song strong {
+      display: block;
+      font-family: "Great Vibes", cursive;
+      font-size: 1.8rem;
+    }
+    .song a {
+      display: inline-block;
+      margin-top: 8px;
+      color: white;
+      background: var(--rose);
+      border-radius: 999px;
+      padding: 7px 18px;
+      text-decoration: none;
+    }
+    .nav-button {
+      margin: 18px 0 0;
+      border: 0;
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--rose);
+      box-shadow: 0 8px 24px rgba(58,0,24,.12);
+      padding: 8px 28px;
+      font: 2rem "Great Vibes", cursive;
+      cursor: pointer;
+    }
+    #question {
+      z-index: 7;
+      background: rgba(242,232,216,.96);
+      text-align: center;
+    }
+    #question h2 { max-width: 680px; }
+    #question button {
+      margin: 8px;
+      border: 2px solid var(--rose);
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--rose);
+      padding: 8px 28px;
+      font: 500 1.35rem "Cormorant Garamond", serif;
+      cursor: pointer;
+    }
+    #yesButton { background: var(--rose) !important; color: var(--paper) !important; }
+    #noButton.run { position: fixed; z-index: 8; margin: 0; }
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 620px) {
+      .sheet { width: calc(100vw - 28px); max-height: calc(100dvh - 28px); padding: 18px; }
+      .memories { grid-template-columns: 1fr; }
+      .memory { min-height: 130px; }
+      .wishes { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="petalCanvas"></canvas>
+
+  <section id="start" class="screen">
+    <div id="countdown">
+      <small id="countdownLabel">Counting down to our next year</small>
+      <div id="clock"></div>
+    </div>
+    <button id="openEnvelope" type="button" aria-label="Open the letter">
+      <svg class="envelope" viewBox="0 0 150 100" aria-hidden="true">
+        <rect width="150" height="100" rx="4" fill="#dcc49a"/>
+        <path d="M2 2H148L75 62Z" fill="#e3cda3" stroke="#c4a875"/>
+        <rect x="18" y="12" width="114" height="72" rx="3" fill="#fffaf0"/>
+        <path d="M75 44c-14-10-10-20 0-12 10-8 14 2 0 12z" fill="#b4475f"/>
+        <path d="M0 100L75 48L150 100Z" fill="#e8d5ae"/>
+        <circle cx="75" cy="58" r="10" fill="#b4475f"/>
+      </svg>
+      Tap to open
+    </button>
+  </section>
+
+  <main id="letter" class="screen hidden">
+    <article class="sheet">
+      <section class="page active">
+        <h1>Happy New Year<br>My Love! ♡</h1>
+      </section>
+
+      <section class="page">
+        <h2>happy new year, my love ♡</h2>
+        <p>I’m so happy I got to meet you. I’ll never be able to put into words all the feelings I’ve felt towards you. From awkward beginnings and flirty texts, to tension that felt impossible to ignore, to hard goodbyes and heartfelt reconnections — every part of our story has been a roller coaster that only the two of us understand.</p>
+        <p>Thank you for making me feel hurt, seen, sad, happy, and hopeful. Thank you for bringing all of these emotions into my life and lighting a spark back into my lonely days.</p>
+        <p>I’m thankful for how you changed my view of life: to be curious, to ask instead of assume, to do things for myself, and to live and learn from every experience.</p>
+        <p>I wish for you to keep being the curious person you are, to care deeply about what matters, to keep pursuing your dreams, and know that I’ll always be here cheering you on.</p>
+        <p>Once again, I am blessed to have such a beautiful, charming, magnetic, gentle, loving, amazing, smart, thoughtful, kind, caring, playful, original best friend and lover in my life.</p>
+        <p>I love you. I hope you can feel it.</p>
+      </section>
+
+      <section class="page">
+        <h2>our little moments of 2026</h2>
+        <p>some of my favourite memories with you</p>
+        <div class="memories">
+          <div class="memory">The first time I saw you at the gathering. I felt dizzy, nervous and completely alive in the moment.</div>
+          <div class="memory">The day I made something small just to make you feel special — and watched you read every word.</div>
+          <div class="memory">Listening to music and cuddling close, teasing each other and wondering what the next moment would become.</div>
+        </div>
+      </section>
+
+      <section class="page">
+        <h2>more memories to come</h2>
+        <p>Our story doesn’t end here.</p>
+        <p>If 2026 has given me so many reasons to smile because of you, I cannot wait to see what the next year has in store for us.</p>
+        <p>More laughs, more stories, more pictures, more quality time and more food to enjoy together.</p>
+      </section>
+
+      <section class="page">
+        <h2>things I wish for us</h2>
+        <div class="wishes">
+          <div class="wish">More long walks with deep talks about life.</div>
+          <div class="wish">More spontaneous trips and new places to remember.</div>
+          <div class="wish">More late-night calls and random conversations.</div>
+          <div class="wish">More patience and understanding through every hard day.</div>
+          <div class="wish">More holding each other close, making up for the distance.</div>
+          <div class="wish">More laughter, surprises and little memories together.</div>
+        </div>
+      </section>
+
+      <section class="page">
+        <h2>our songs</h2>
+        <div class="song">
+          <strong>Past</strong>
+          <div>Daisies — Justin Bieber</div>
+        </div>
+        <div class="song">
+          <strong>Present</strong>
+          <div>Falling for You — The 1975</div>
+        </div>
+        <div class="song">
+          <strong>Future</strong>
+          <div>Stuck — LANY</div>
+        </div>
+      </section>
+
+      <section class="page">
+        <h1>I love you ♡</h1>
+      </section>
+
+      <button id="nextPage" class="nav-button" type="button">next</button>
+    </article>
+  </main>
+
+  <section id="question" class="screen hidden">
+    <h2>Do you want to spend the next year with me?</h2>
+    <button id="yesButton" type="button">Yes</button>
+    <button id="noButton" type="button">No</button>
+  </section>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const canvas = $('petalCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = 0, height = 0, runId = 0, timers = [];
+    const colors = [
+      ['#d4146a','#ff4f9a','#ff9ec6','#ffe3f0'],
+      ['#8f0018','#e8102f','#ff5c5c','#ffb3a1'],
+      ['#d94a00','#ff7a0a','#ffb03a','#ffe2a6'],
+      ['#4a148c','#8e3fe0','#bd8cff','#eedcff'],
+      ['#123a9e','#2f74e8','#6fb4ff','#d9efff']
+    ];
+
+    function size() {
+      width = canvas.width = innerWidth;
+      height = canvas.height = innerHeight;
+    }
+    addEventListener('resize', size);
+    size();
+
+    function random(min, max) { return min + Math.random() * (max - min); }
+    function drawFlower(spriteCanvas, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = i * 2.39996;
+        const distance = Math.sqrt((i + .5) / count) * Math.hypot(width, height) / 2;
+        spriteCanvas.push({
+          x: Math.cos(angle) * distance,
+          y: Math.sin(angle) * distance,
+          scale: random(.15, .35),
+          rotate: random(0, Math.PI * 2)
+        });
+      }
+    }
+    function makePetals() {
+      const petals = [];
+      const count = Math.min(600, Math.ceil(width * height / 26000));
+      for (let i = 0; i < count; i++) {
+        petals.push({
+          x: random(-width * .1, width * 1.1),
+          y: random(-height * .1, height * 1.1),
+          size: random(10, 34),
+          angle: random(0, Math.PI * 2),
+          spin: random(-.01, .01),
+          color: colors[Math.floor(Math.random() * colors.length)][Math.floor(Math.random() * 4)]
+        });
+      }
+      return petals;
+    }
+    function drawPetalField(petals, opacity) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.globalAlpha = opacity;
+      for (const petal of petals) {
+        ctx.save();
+        ctx.translate(petal.x, petal.y);
+        ctx.rotate(petal.angle);
+        ctx.scale(petal.size / 24, petal.size / 24);
+        ctx.fillStyle = petal.color;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(5, -12, 19, -10, 22, 0);
+        ctx.bezierCurveTo(19, 10, 5, 12, 0, 0);
+        ctx.fill();
+        ctx.restore();
+        petal.angle += petal.spin;
+      }
+      ctx.globalAlpha = 1;
+    }
+    function animateIn() {
+      const petals = makePetals();
+      const start = performance.now();
+      const id = ++runId;
+      function frame(now) {
+        if (id !== runId) return;
+        const t = Math.min(1, (now - start) / 2200);
+        drawPetalField(petals, t);
+        if (t < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+    function clearCanvasLater(delay) {
+      timers.push(setTimeout(() => {
+        ctx.clearRect(0, 0, width, height);
+      }, delay));
+    }
+
+    let page = 0;
+    const pages = [...document.querySelectorAll('.page')];
+    const nextButton = $('nextPage');
+    function showPage(index) {
+      page = index;
+      pages.forEach((node, i) => node.classList.toggle('active', i === page));
+      nextButton.hidden = page === pages.length - 1;
+      document.querySelector('.sheet').scrollTop = 0;
+    }
+    nextButton.addEventListener('click', () => {
+      if (page < pages.length - 1) showPage(page + 1);
+    });
+
+    $('openEnvelope').addEventListener('click', () => {
+      $('openEnvelope').disabled = true;
+      animateIn();
+      setTimeout(() => {
+        $('start').className = 'screen hidden';
+        $('letter').className = 'screen visible';
+      }, 900);
+    });
+
+    const target = new Date('2027-01-01T00:00:00');
+    function tick() {
+      let seconds = Math.max(0, Math.ceil((target - Date.now()) / 1000));
+      const pad = n => String(n).padStart(2, '0');
+      const days = Math.floor(seconds / 86400);
+      seconds -= days * 86400;
+      const hours = Math.floor(seconds / 3600);
+      seconds -= hours * 3600;
+      const minutes = Math.floor(seconds / 60);
+      seconds -= minutes * 60;
+      $('clock').textContent = (days ? days + ' : ' : '') + pad(hours) + ' : ' + pad(minutes) + ' : ' + pad(seconds);
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    // Let the final card lead to the question.
+    const observer = new MutationObserver(() => {
+      if (page === pages.length - 1) {
+        nextButton.textContent = 'Open the question';
+      } else {
+        nextButton.textContent = 'next';
+      }
+    });
+    observer.observe(document.querySelector('.sheet'), { childList: true, subtree: true, attributes: true });
+    nextButton.addEventListener('click', () => {
+      if (page === pages.length - 1) {
+        $('letter').className = 'screen hidden';
+        $('question').className = 'screen visible';
+      }
+    });
+
+    function moveNoButton(event) {
+      event.preventDefault();
+      const button = $('noButton');
+      if (!button.classList.contains('run')) {
+        const rect = button.getBoundingClientRect();
+        button.style.left = rect.left + 'px';
+        button.style.top = rect.top + 'px';
+        document.body.appendChild(button);
+        button.classList.add('run');
+      }
+      button.style.left = (16 + Math.random() * Math.max(0, innerWidth - button.offsetWidth - 32)) + 'px';
+      button.style.top = (40 + Math.random() * Math.max(0, innerHeight - button.offsetHeight - 80)) + 'px';
+    }
+    $('noButton').addEventListener('pointerenter', moveNoButton);
+    $('noButton').addEventListener('pointerdown', moveNoButton);
+    $('yesButton').addEventListener('click', () => {
+      $('question').className = 'screen hidden';
+      document.querySelector('.sheet').innerHTML = '<h1>It\'s a date ♡</h1><p>I love you.</p>';
+      $('letter').className = 'screen visible';
+      animateIn();
+      clearCanvasLater(3000);
+    });
+  </script>
+</body>
+</html>
