@@ -385,7 +385,8 @@
     function showPage(index) {
       page = index;
       pages.forEach((node, i) => node.classList.toggle('active', i === page));
-      nextButton.hidden = page === pages.length - 1;
+      nextButton.hidden = false;
+      nextButton.textContent = page === pages.length - 1 ? 'Open the question' : 'next';
       document.querySelector('.sheet').scrollTop = 0;
     }
     nextButton.addEventListener('click', () => {
